@@ -59,7 +59,14 @@ jobs:
             -scheme DataSourceController \
             -destination "$DESTINATION" \
             -resultBundlePath TestResults.xcresult
-      # The example app is built again once it's rebuilt on the 2.0 API (migration step 5).
+      - name: Build example app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Example/DataSourceControllerExample.xcodeproj \
+            -scheme DataSourceControllerExample \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4
