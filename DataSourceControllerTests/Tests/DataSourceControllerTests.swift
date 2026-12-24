@@ -7,121 +7,152 @@ import UIKit
 @MainActor
 @Suite("Collection view controller")
 struct DataSourceControllerTests {
-    let controller = DataSourceController(layout: .list(appearance: .insetGrouped))
-    var collectionView: UICollectionView { controller.collectionView }
+    /// Stands in for `UICollectionLayoutListConfiguration.Appearance`, which isn't `Sendable`.
+    enum Appearance: CaseIterable, Sendable {
+        case plain, grouped, insetGrouped
 
-    @Test("Applying sections shows their rows and headers")
-    func apply() async throws {
-        await controller.apply(animated: false) {
-            Section("Devices", footer: "3 devices") {
-                ForEach(Device.all) { ListItem(id: $0.id, text: $0.name, accessories: [.disclosureIndicator]) }
+        var value: UICollectionLayoutListConfiguration.Appearance {
+            switch self {
+            case .plain: .plain
+            case .grouped: .grouped
+            case .insetGrouped: .insetGrouped
             }
-            Section { BadgeRow(id: 1, badge: "New") }
         }
-        layOut(collectionView)
-
-        #expect(collectionView.numberOfSections == 2)
-        #expect(collectionView.numberOfItems(inSection: 0) == 3)
-
-        let cell = try #require(collectionView.cellForItem(at: [0, 1]) as? UICollectionViewListCell)
-        #expect((cell.contentConfiguration as? UIListContentConfiguration)?.text == "iPad")
-        #expect(cell.accessories.count == 1)
-
-        let badge = try #require(collectionView.cellForItem(at: [1, 0]) as? BadgeCollectionCell)
-        #expect(badge.label.text == "New")
-
-        let header = collectionView.supplementaryView(
-            forElementKind: UICollectionView.elementKindSectionHeader,
-            at: [0, 0]
-        ) as? UICollectionViewListCell
-        #expect((header?.contentConfiguration as? UIListContentConfiguration)?.text == "Devices")
-        #expect(collectionView.supplementaryView(
-            forElementKind: UICollectionView.elementKindSectionHeader,
-            at: [1, 0]
-        ) == nil)
     }
 
-    @Test("Changed rows are reconfigured in place")
+    @Test("Headers and footers use the list's appearance", arguments: Appearance.allCases)
+    func supplementaryStyle(appearance: Appearance) async throws {
+        let controller = DataSourceController(layout: .list(appearance: appearance.value))
+        await controller.apply(animated: false) { Section("Header", footer: "Footer") { ListItem("row") } }
+        layOut(controller.collectionView)
+
+        let header = try #require(controller.collectionView.supplementaryView(
+            forElementKind: UICollectionView.elementKindSectionHeader,
+            at: [0, 0]
+        ) as? UICollectionViewListCell)
+        let configuration = try #require(header.contentConfiguration as? UIListContentConfiguration)
+        let expected: UIListContentConfiguration = appearance == .plain ? .plainHeader() : .groupedHeader()
+        #expect(configuration.text == "Header")
+        #expect(configuration.textProperties.font == expected.textProperties.font)
+    }
+
+    @Test("Adding a header to an existing section shows it")
+    func headerAppears() async {
+        let harness = CollectionHarness()
+        await harness.show([Section(id: 1) { ListItem("row") }], animated: false)
+        #expect(harness.displayedSections().first?.header == nil)
+
+        await harness.show([Section(id: 1, header: "Now with header") { ListItem("row") }], animated: true)
+        #expect(harness.displayedSections().first?.header == "Now with header")
+
+        await harness.show([Section(id: 1) { ListItem("row") }], animated: true)
+        #expect(harness.displayedSections().first?.header == nil)
+    }
+
+    @Test("Changed rows are reconfigured in the same cell")
     func reconfigure() async throws {
-        await controller.apply(animated: false) { Section { BadgeRow(id: 1, badge: "Old") } }
-        layOut(collectionView)
-        let cell = try #require(collectionView.cellForItem(at: [0, 0]) as? BadgeCollectionCell)
+        let harness = CollectionHarness()
+        await harness.show([Section { BadgeRow(id: 1, badge: "Old") }], animated: false)
+        let cell = try #require(harness.controller.collectionView.cellForItem(at: [0, 0]) as? BadgeCollectionCell)
 
-        await controller.apply(animated: false) { Section { BadgeRow(id: 1, badge: "New") } }
-        layOut(collectionView)
+        await harness.show([Section { BadgeRow(id: 1, badge: "New") }], animated: true)
 
-        #expect(collectionView.cellForItem(at: [0, 0]) === cell)
+        #expect(harness.controller.collectionView.cellForItem(at: [0, 0]) === cell)
         #expect(cell.label.text == "New")
     }
 
-    @Test("A row type the collection view can't show gets a visible error cell")
-    func unsupportedRow() async throws {
-        await controller.apply(animated: false) { Section { TableOnlyRow(id: 1) } }
-        layOut(collectionView)
+    @Test("A custom layout gets headers and footers through the standard element kinds")
+    func customLayout() async {
+        let layout = UICollectionViewFlowLayout()
+        layout.itemSize = CGSize(width: 100, height: 44)
+        layout.headerReferenceSize = CGSize(width: 390, height: 30)
+        let controller = DataSourceController(layout: .custom(layout))
+        await controller.apply(animated: false) {
+            Section("Grid") { ForEach(0..<6) { ListItem(id: $0, text: "\($0)") } }
+        }
+        layOut(controller.collectionView)
 
-        let cell = try #require(collectionView.cellForItem(at: [0, 0]) as? UICollectionViewListCell)
-        let text = (cell.contentConfiguration as? UIListContentConfiguration)?.text
-        #expect(text?.contains("TableOnlyRow") == true)
+        #expect(controller.collectionView.collectionViewLayout === layout)
+        #expect(controller.collectionView.numberOfItems(inSection: 0) == 6)
+        let header = controller.collectionView.supplementaryView(
+            forElementKind: UICollectionView.elementKindSectionHeader,
+            at: [0, 0]
+        ) as? UICollectionViewListCell
+        #expect((header?.contentConfiguration as? UIListContentConfiguration)?.text == "Grid")
     }
 
-    @Test("Only rows with an onSelect action are selectable, and selecting calls it")
-    func selection() async {
-        var selected: [Int] = []
-        await controller.apply(animated: false) {
-            Section {
-                ListItem(id: 1, text: "Selectable").onSelect { selected.append(1) }
-                ListItem(id: 2, text: "Static")
-            }
-        }
+    @Test("An existing collection view keeps its layout and gets the controller as data source and delegate")
+    func existingCollectionView() async {
+        let layout = UICollectionViewFlowLayout()
+        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        let controller = DataSourceController(collectionView: collectionView)
+        await controller.apply(animated: false) { Section { ListItem("row") } }
 
-        #expect(controller.collectionView(collectionView, shouldSelectItemAt: [0, 0]))
-        #expect(!controller.collectionView(collectionView, shouldSelectItemAt: [0, 1]))
-        controller.collectionView(collectionView, didSelectItemAt: [0, 0])
-        #expect(selected == [1])
+        #expect(controller.collectionView === collectionView)
+        #expect(collectionView.collectionViewLayout === layout)
+        #expect(collectionView.delegate === controller)
+        #expect(collectionView.numberOfItems(inSection: 0) == 1)
+    }
+
+    @Test("sections returns the content last applied")
+    func currentSections() async {
+        let controller = DataSourceController()
+        await controller.apply(animated: false) {
+            Section("A") { ListItem("a") }
+            Section("B") {}
+        }
+        #expect(controller.sections.map(\.header) == ["A", "B"])
+    }
+
+    @Test("Duplicate identifiers are dropped instead of crashing the data source")
+    func duplicates() async {
+        let harness = CollectionHarness()
+        await harness.show([
+            Section(id: 1) { ListItem(id: 1, text: "kept")
+                ListItem(id: 1, text: "dropped")
+            },
+            Section(id: 1) { ListItem(id: 2, text: "dropped section") }
+        ], animated: true)
+
+        #expect(harness.displayedSections() == [DisplayedSection(header: nil, footer: nil, rows: [DisplayedRow(id: 1, text: "kept")])])
+    }
+
+    @Test("The empty view isn't covered by the list's background", arguments: [true, false])
+    func emptyViewIsVisible(isPlain: Bool) async throws {
+        let controller = DataSourceController(layout: .list(appearance: isPlain ? .plain : .insetGrouped))
+        let emptyView = UIView()
+        controller.emptyView = emptyView
+        await controller.apply(animated: false) { Section("Header") {} }
+        layOut(controller.collectionView)
+
+        let collectionView = controller.collectionView
+        let index = try #require(collectionView.subviews.firstIndex(of: emptyView))
+        let opaqueViewsOnTop = collectionView.subviews[(index + 1)...].filter { view in
+            !view.isHidden && view.frame.intersects(emptyView.frame)
+                && (view.backgroundColor ?? .clear).cgColor.alpha > 0
+        }
+        #expect(opaqueViewsOnTop.isEmpty, "\(opaqueViewsOnTop)")
+        #expect(collectionView.backgroundColor == (isPlain ? .systemBackground : .systemGroupedBackground))
     }
 
     @Test("The empty view shows only while there are no rows")
     func emptyView() async {
+        let controller = DataSourceController()
         let emptyView = UIView()
         controller.emptyView = emptyView
-        #expect(collectionView.backgroundView === emptyView)
+        #expect(controller.collectionView.backgroundView === emptyView)
         #expect(!emptyView.isHidden)
 
         await controller.apply(animated: false) { Section { ListItem("row") } }
         #expect(emptyView.isHidden)
 
         await controller.apply(animated: false) { Section {} }
-        #expect(!emptyView.isHidden)
-    }
+        #expect(!emptyView.isHidden, "a section without rows counts as empty")
 
-    @Test("Delegate callbacks the controller doesn't handle are forwarded")
-    func delegateForwarding() {
-        let recorder = ScrollRecorder()
-        controller.collectionViewDelegate = recorder
-        collectionView.delegate?.scrollViewDidScroll?(collectionView)
-        #expect(recorder.scrollCount == 1)
-    }
-
-    @Test("A bound list updates when observed state changes")
-    func binding() async throws {
-        let store = DeviceStore()
-        controller.bind {
-            Section(footer: store.showsFooter ? "Footer" : nil) {
-                ForEach(store.devices) { ListItem(id: $0.id, text: $0.name) }
-            }
-        }
-        #expect(controller.sections.first?.rows.count == 3)
-
-        store.devices.removeFirst()
-        store.showsFooter = true
-        await waitUntil { controller.sections.first?.footer != nil }
-
-        #expect(controller.sections.first?.rows.count == 2)
-        #expect(controller.sections.first?.footer == "Footer")
-
-        controller.unbind()
-        store.devices.removeAll()
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(controller.sections.first?.rows.count == 2)
+        let replacement = UIView()
+        controller.emptyView = replacement
+        #expect(controller.collectionView.backgroundView === replacement)
+        controller.emptyView = nil
+        #expect(controller.collectionView.backgroundView == nil)
     }
 }

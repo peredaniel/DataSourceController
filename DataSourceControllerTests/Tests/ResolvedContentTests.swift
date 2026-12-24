@@ -79,4 +79,82 @@ struct ResolvedContentTests {
         #expect(snapshot.reloadedSectionIdentifiers == [after.sections[0].id])
         #expect(snapshot.reconfiguredItemIdentifiers.isEmpty)
     }
+
+    @Test("Rows moved within or across sections keep their identity and aren't reconfigured")
+    func moves() {
+        let before = ResolvedContent([
+            Section(id: 1) { ListItem(id: 1, text: "a")
+                ListItem(id: 2, text: "b")
+            },
+            Section(id: 2) { ListItem(id: 3, text: "c") }
+        ])
+        let after = ResolvedContent([
+            Section(id: 2) { ListItem(id: 1, text: "a")
+                ListItem(id: 3, text: "c")
+            },
+            Section(id: 1) { ListItem(id: 2, text: "b") }
+        ])
+
+        let snapshot = after.snapshot(updatingFrom: before)
+        #expect(Set(snapshot.itemIdentifiers) == Set(before.sections.flatMap(\.rowIDs)))
+        #expect(snapshot.reconfiguredItemIdentifiers.isEmpty)
+        #expect(snapshot.reloadedSectionIdentifiers.isEmpty)
+    }
+
+    @Test("A moved row whose content changed is reconfigured")
+    func moveAndChange() {
+        let before = ResolvedContent([Section(id: 1) { ListItem(id: 1, text: "a") }, Section(id: 2) {}])
+        let after = ResolvedContent([Section(id: 1) {}, Section(id: 2) { ListItem(id: 1, text: "changed") }])
+
+        let snapshot = after.snapshot(updatingFrom: before)
+        #expect(snapshot.reconfiguredItemIdentifiers == after.sections[1].rowIDs)
+    }
+
+    @Test("New and removed rows and sections are neither reconfigured nor reloaded")
+    func insertionsAndDeletions() {
+        let before = ResolvedContent([Section(id: 1, header: "Old") { ListItem(id: 1, text: "a") }])
+        let after = ResolvedContent([Section(id: 2, header: "New") { ListItem(id: 2, text: "b") }])
+
+        let snapshot = after.snapshot(updatingFrom: before)
+        #expect(snapshot.sectionIdentifiers == after.sections.map(\.id))
+        #expect(snapshot.reconfiguredItemIdentifiers.isEmpty)
+        #expect(snapshot.reloadedSectionIdentifiers.isEmpty)
+    }
+
+    @Test("A positional section is reloaded when its header changes")
+    func positionalHeaderChange() {
+        let before = ResolvedContent([Section("Before") { ListItem("row") }])
+        let after = ResolvedContent([Section("After") { ListItem("row") }])
+
+        let snapshot = after.snapshot(updatingFrom: before)
+        #expect(snapshot.reloadedSectionIdentifiers == [SectionID.position(0)])
+    }
+
+    @Test("Rows in a reloaded section aren't also reconfigured")
+    func reloadWinsOverReconfigure() {
+        let before = ResolvedContent([Section(id: 1, header: "A") { ListItem(id: 1, text: "a") }])
+        let after = ResolvedContent([Section(id: 1, header: "B") { ListItem(id: 1, text: "changed") }])
+
+        let snapshot = after.snapshot(updatingFrom: before)
+        #expect(snapshot.reloadedSectionIdentifiers == [after.sections[0].id])
+        #expect(snapshot.reconfiguredItemIdentifiers.isEmpty)
+    }
+
+    @Test("Applying identical content changes nothing")
+    func identicalContent() {
+        let groups = ListLayout.multipleSectionsWithHeaders.makeGroups()
+        let before = ResolvedContent(groups.sections)
+        let snapshot = ResolvedContent(groups.sections).snapshot(updatingFrom: before)
+
+        #expect(snapshot.sectionIdentifiers == before.sections.map(\.id))
+        #expect(snapshot.reconfiguredItemIdentifiers.isEmpty)
+        #expect(snapshot.reloadedSectionIdentifiers.isEmpty)
+    }
+
+    @Test("Explicit and positional section ids don't clash")
+    func mixedSectionIdentity() {
+        let content = ResolvedContent([Section {}, Section(id: 0) {}, Section(id: "0") {}])
+        #expect(Set(content.sections.map(\.id)).count == 3)
+        #expect(content.duplicates.isEmpty)
+    }
 }
