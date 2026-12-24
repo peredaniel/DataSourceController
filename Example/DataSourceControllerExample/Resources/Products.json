@@ -1,0 +1,371 @@
+{
+  "phones": [
+    {
+      "name": "iPhone 7",
+      "price": "449$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Black",
+            "Silver",
+            "Gold",
+            "Pink Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "32GB",
+            "128GB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPhone 7 Plus",
+      "price": "569$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Black",
+            "Silver",
+            "Gold",
+            "Rose Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "32GB",
+            "128GB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPhone 8",
+      "price": "599$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPhone 8 Plus",
+      "price": "699$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPhone XS",
+      "price": "999$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB",
+            "512Gb"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPhone XS Max",
+      "price": "1099$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB",
+            "512Gb"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPhone XR",
+      "price": "749$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "White",
+            "Black",
+            "Blue",
+            "Yellow",
+            "Coral",
+            "(PRODUCT)RED"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "128GB",
+            "256Gb"
+          ]
+        }
+      ]
+    }
+  ],
+  "pads": [
+    {
+      "name": "iPad 9.7-inch",
+      "price": "329$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "32GB",
+            "128GB"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "Wi-Fi",
+            "Wi-Fi + Cellular"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPad Mini",
+      "price": "399$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "Wi-Fi",
+            "Wi-Fi + Cellular"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPad Air",
+      "price": "499$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "Wi-Fi",
+            "Wi-Fi + Cellular"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPad Pro 11-inch",
+      "price": "799$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB",
+            "512GB",
+            "1TB"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "Wi-Fi",
+            "Wi-Fi + Cellular"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "iPad Pro 12.9-inch",
+      "price": "999$",
+      "variants": [
+        {
+          "name": "Colors",
+          "options": [
+            "Space Gray",
+            "Silver",
+            "Gold"
+          ]
+        },
+        {
+          "name": "Storage",
+          "options": [
+            "64GB",
+            "256GB",
+            "512GB",
+            "1TB"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "Wi-Fi",
+            "Wi-Fi + Cellular"
+          ]
+        }
+      ]
+    }
+  ],
+  "tvs": [
+    {
+      "name": "Apple TV HD",
+      "price": "149$",
+      "variants": []
+    },
+    {
+      "name": "Apple TV 4K",
+      "price": "179$",
+      "variants": [
+        {
+          "name": "Storage",
+          "options": [
+            "32GB",
+            "64GB"
+          ]
+        }
+      ]
+    }
+  ],
+  "watches": [
+    {
+      "name": "Watch Series 3",
+      "price": "279$",
+      "variants": [
+        {
+          "name": "Color",
+          "options": [
+            "Silver Aluminum Case with White Sport Band",
+            "Space Gray Aluminium Case with Black Sport Band"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "GPS",
+            "GPS + Cellular"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Watch Series 4",
+      "price": "399$",
+      "variants": [
+        {
+          "name": "Color",
+          "options": [
+            "Silver Aluminum Case with White Sport Band",
+            "Gold Aluminium Case with Pink Sand Sport Band",
+            "Space Gray Aluminium Case with Black Sport Band",
+            "Silver Aluminum Case with Seashell Sport Loop",
+            "Gold Aluminum Case with Pink Sand Sport Loop",
+            "Space Gray Aluminum Case with Black Sport Loop"
+          ]
+        },
+        {
+          "name": "Connectivity",
+          "options": [
+            "GPS",
+            "GPS + Cellular"
+          ]
+        }
+      ]
+    }
+  ]
+}
