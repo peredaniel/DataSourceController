@@ -31,3 +31,5 @@
 --wraparguments before-first
 --wrapcollections before-first
 --xcodeindentation disabled
+--swiftversion 6.0
+--exclude .build
