@@ -66,3 +66,25 @@ public extension ForEach where Content == Section {
         content = data.flatMap(sections)
     }
 }
+
+/// Another name for ``Section``, for files that also import SwiftUI.
+///
+/// SwiftUI has a `Section` too. In a file that imports both modules, building sections works as
+/// usual, because the context picks the right type, but naming the type, as in `[Section]`, is
+/// ambiguous. The module's name can't tell them apart either: `DataSourceController.Section`
+/// refers to a member of the ``DataSourceController/DataSourceController`` class. Name the type
+/// `ListSection` instead:
+///
+/// ```swift
+/// @SectionBuilder private var content: [ListSection] {
+///     ListSection("Players") {
+///         ListForEach(players) { ScoreRow(player: $0) }
+///     }
+/// }
+/// ```
+public typealias ListSection = Section
+
+/// Another name for ``ForEach``, for files that also import SwiftUI.
+///
+/// See ``ListSection`` for why the alias exists.
+public typealias ListForEach<Data: Sequence, Content> = ForEach<Data, Content>

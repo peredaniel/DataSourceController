@@ -15,6 +15,8 @@ for how a screen moves over, or stay on the [`1.x` branch](https://github.com/pe
 - `DataSourceController`, which drives a `UICollectionView` with a list or a custom layout, and
   `TableDataSourceController`, which drives a `UITableView`. Both take the same content.
 - `Section` and `ForEach`, built with result builders that support `if`, `switch` and `for`.
+  The aliases `ListSection` and `ListForEach` avoid ambiguity with SwiftUI's types of the same
+  names.
 - Rows as values: the ready-made `ListItem`, and the `ContentConfigurationRow`,
   `CollectionCellRow` and `TableCellRow` protocols for content configurations, SwiftUI views
   through `UIHostingConfiguration`, and custom cells. Cells are registered automatically.

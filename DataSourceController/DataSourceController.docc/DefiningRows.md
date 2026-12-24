@@ -64,12 +64,9 @@ struct ScoreRow: ContentConfigurationRow {
 }
 ```
 
-> Note: DataSourceController's ``Section`` and ``ForEach`` share their names with SwiftUI's, and
-> `DataSourceController.Section` refers to a member of the controller class rather than the
-> module. The simplest fix is to keep rows that use SwiftUI in files of their own, apart from the
-> code that builds sections. If one file needs both, declare aliases in a file that doesn't
-> import SwiftUI, such as `typealias ListSection = Section`, or use a module selector,
-> `DataSourceController::Section`, if your compiler supports them.
+> Note: DataSourceController's ``Section`` and ``ForEach`` share their names with SwiftUI's. In
+> a file that imports both modules, building sections works as usual, but naming the type, as
+> in `[Section]`, is ambiguous. Use the aliases ``ListSection`` and ``ListForEach`` there.
 
 ### Custom cell rows
 

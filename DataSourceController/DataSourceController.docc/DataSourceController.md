@@ -50,6 +50,8 @@ before adopting SwiftUI views. If you're writing a new screen in SwiftUI, use `L
 - ``ForEach``
 - ``SectionBuilder``
 - ``RowBuilder``
+- ``ListSection``
+- ``ListForEach``
 
 ### Rows
 
