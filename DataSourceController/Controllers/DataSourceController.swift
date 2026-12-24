@@ -88,6 +88,9 @@ public final class DataSourceController: NSObject {
         switch layout {
         case .list(let appearance):
             collectionView.collectionViewLayout = makeListLayout(appearance: appearance)
+            // The list layout's own background is cleared (see `makeListLayout`), so the collection
+            // view shows the same color instead.
+            collectionView.backgroundColor = appearance == .plain ? .systemBackground : .systemGroupedBackground
         case .custom(let customLayout):
             collectionView.collectionViewLayout = customLayout
         }
@@ -209,6 +212,9 @@ public final class DataSourceController: NSObject {
     private func makeListLayout(appearance: UICollectionLayoutListConfiguration.Appearance) -> UICollectionViewLayout {
         UICollectionViewCompositionalLayout { [weak self] sectionIndex, environment in
             var configuration = UICollectionLayoutListConfiguration(appearance: appearance)
+            // The list layout paints its background with a decoration view that covers the
+            // collection view's `backgroundView`, which would hide `emptyView`.
+            configuration.backgroundColor = .clear
             let section = self?.content.section(at: sectionIndex)
             configuration.headerMode = section?.header == nil ? .none : .supplementary
             configuration.footerMode = section?.footer == nil ? .none : .supplementary

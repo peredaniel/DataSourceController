@@ -9,6 +9,9 @@ let package = Package(
     products: [
         .library(name: "DataSourceController", targets: ["DataSourceController"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing.git", from: "1.19.0")
+    ],
     targets: [
         .target(
             name: "DataSourceController",
@@ -16,8 +19,12 @@ let package = Package(
         ),
         .testTarget(
             name: "DataSourceControllerTests",
-            dependencies: ["DataSourceController"],
-            path: "DataSourceControllerTests"
+            dependencies: [
+                "DataSourceController",
+                .product(name: "SnapshotTesting", package: "swift-snapshot-testing")
+            ],
+            path: "DataSourceControllerTests",
+            exclude: ["Tests/__Snapshots__"]
         )
     ]
 )
