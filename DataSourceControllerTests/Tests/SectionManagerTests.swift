@@ -1,217 +1,218 @@
 //  Copyright © 2019 Pedro Daniel Prieto Martínez. Distributed under MIT License.
 
 @testable import DataSourceController
-import XCTest
+import Foundation
+import Testing
 
-class SectionManagerTests: XCTestCase {
+/// These tests document the 1.x behavior of `SectionManager`, so the 2.0 rewrite can be checked against it.
+@Suite("Section manager")
+struct SectionManagerTests {
     let dataModels = DataModels()
+    let newTitles = SectionTitles(header: "New header", footer: "New footer")
 
-    // MARK: - Add single section
-
-    func testAddSectionValidIndex() {
-        let section = dataModels.singleSectionWithSectionData
-        let controller = DataSourceController(section: section)
-
-        let newSectionIndex: Int = .zero
-        let newSection = Section(sectionData: SectionDataModel(header: "New header", footer: "New footer"), rows: dataModels.pads)
-        let sectionCount = 1
-
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateDataSource = {
-            XCTAssertEqual(controller.sectionCount, sectionCount + 1)
-            XCTAssertNotEqual(controller.sections[newSectionIndex].rows as! [Product], self.dataModels.phones)
-            XCTAssertEqual(controller.sections[newSectionIndex].rows as! [Product], newSection.rows as! [Product])
-            XCTAssertNotNil(controller.data(for: newSectionIndex))
-            XCTAssertEqual(controller.data(for: newSectionIndex)?.header, newSection.sectionData?.header)
-            XCTAssertEqual(controller.data(for: newSectionIndex)?.footer, newSection.sectionData?.footer)
-            mutationExpectation.fulfill()
-        }
-        controller.delegate = delegate
-
-        controller.add(section: newSection, at: newSectionIndex, notify: true)
-        waitForExpectations(timeout: 1.0)
+    func makeNewSection() -> Section {
+        Section(sectionData: SectionDataModel(header: newTitles.header, footer: newTitles.footer), rows: dataModels.pads)
     }
 
-    func testAddSectionOutOfBoundsIndex() {
-        let sections = dataModels.multipleSectionsWithSectionData
-        let controller = DataSourceController(sections: sections)
-
-        let newSectionIndex = sections.count + 1
-        let newSection = Section(sectionData: SectionDataModel(header: "New header", footer: "New footer"), rows: dataModels.pads)
-        let sectionCount = sections.count
-
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateDataSource = {
-            XCTAssertEqual(controller.sectionCount, sectionCount + 1)
-            XCTAssertEqual(controller.sections.last!.rows as! [Product], newSection.rows as! [Product])
-            XCTAssertNotNil(controller.data(for: controller.sectionCount - 1))
-            XCTAssertEqual(controller.data(for: controller.sectionCount - 1)?.header, newSection.sectionData?.header)
-            XCTAssertEqual(controller.data(for: controller.sectionCount - 1)?.footer, newSection.sectionData?.footer)
-            mutationExpectation.fulfill()
-        }
-        controller.delegate = delegate
-
-        controller.add(section: newSection, at: newSectionIndex, notify: true)
-        waitForExpectations(timeout: 1.0)
+    var newSectionRows: [TestRow] {
+        dataModels.pads.map(TestRow.product)
     }
 
-    // MARK: - Update full section
+    // MARK: - add(section:at:)
 
-    func testUpdateSectionValidIndex() {
-        let section = dataModels.singleSectionWithSectionData
-        let controller = DataSourceController(section: section)
+    @Test("Adding a section at a valid index inserts it there", arguments: SectionLayout.allCases)
+    func addSectionAtValidIndex(layout: SectionLayout) {
+        for index in layout.makeSections().indices {
+            let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+            var expectedRows = layout.makeSections().testRows
+            var expectedTitles = layout.makeSections().sectionTitles
+            expectedRows.insert(newSectionRows, at: index)
+            expectedTitles.insert(newTitles, at: index)
 
-        let newSection = Section(sectionData: SectionDataModel(header: "New header", footer: "New footer"), rows: dataModels.pads)
+            controller.add(section: makeNewSection(), at: index)
 
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:section:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateSection = { index in
-            XCTAssertEqual(index, .zero)
-            XCTAssertNotEqual(controller.sections[index].rows as! [Product], self.dataModels.phones)
-            XCTAssertEqual(controller.sections[index].rows as! [Product], newSection.rows as! [Product])
-            XCTAssertNotNil(controller.data(for: index))
-            XCTAssertEqual(controller.data(for: .zero)?.header, newSection.sectionData?.header)
-            XCTAssertEqual(controller.data(for: .zero)?.footer, newSection.sectionData?.footer)
-            mutationExpectation.fulfill()
-        }
-        controller.delegate = delegate
-
-        controller.update(section: newSection, at: .zero, notify: true)
-        waitForExpectations(timeout: 1.0)
-    }
-
-    func testUpdateSectionOutOfBoundsIndex() {
-        let section = dataModels.singleSectionWithSectionData
-        let controller = DataSourceController(section: section)
-
-        let newSection = Section(sectionData: SectionDataModel(header: "New header", footer: "New footer"), rows: dataModels.pads)
-
-        controller.update(section: newSection, at: 2, notify: true)
-
-        XCTAssertEqual(controller.sections[.zero].rows as! [Product], dataModels.phones)
-        XCTAssertNotNil(controller.data(for: .zero))
-        XCTAssertNotEqual(controller.data(for: .zero)?.header, newSection.sectionData?.header)
-        XCTAssertNotEqual(controller.data(for: .zero)?.footer, newSection.sectionData?.footer)
-    }
-
-    // MARK: - Update section data
-
-    func testUpdateSectionDataValidIndex() {
-        let sections = dataModels.multipleSectionsNoSectionData
-        let controller = DataSourceController(sections: sections)
-
-        let sectionIndex = Int.random(in: 0..<sections.count)
-        let originalRows = sections[sectionIndex].rows as! [Product]
-        let newSectionData = SectionDataModel(header: "New header", footer: "New footer")
-
-        for index in 0..<controller.sectionCount {
-            XCTAssertNil(controller.data(for: index))
-        }
-
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:section:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateSection = { index in
-            XCTAssertEqual(index, sectionIndex)
-            XCTAssertNotNil(controller.data(for: index))
-            XCTAssertEqual(controller.sections[index].rows as! [Product], originalRows)
-            XCTAssertEqual(controller.data(for: index)?.header, newSectionData.header)
-            XCTAssertEqual(controller.data(for: index)?.footer, newSectionData.footer)
-            mutationExpectation.fulfill()
-        }
-        controller.delegate = delegate
-
-        controller.update(sectionData: newSectionData, at: sectionIndex, notify: true)
-        waitForExpectations(timeout: 1.0)
-    }
-
-    func testUpdateSectionDataOutOfBoundsIndex() {
-        let sections = dataModels.multipleSectionsNoSectionData
-        let controller = DataSourceController(sections: sections)
-
-        let sectionIndex = sections.count + 1
-        let newSectionData = SectionDataModel(header: "New header", footer: "New footer")
-
-        controller.update(sectionData: newSectionData, at: sectionIndex, notify: true)
-
-        for index in 0..<controller.sectionCount {
-            XCTAssertNil(controller.data(for: index))
+            #expect(controller.testRows == expectedRows, "at \(index)")
+            #expect(controller.sectionTitles == expectedTitles, "at \(index)")
+            #expect(recorder.mutations == [.all], "at \(index)")
         }
     }
 
-    // MARK: - Update all sections
+    @Test("Adding a section with no index or an out-of-bounds index appends it", arguments: [Int?.none, -1, 4, 5, Int.max])
+    func addSectionAppends(index: Int?) {
+        let layout = SectionLayout.multipleSectionsWithSectionData
+        let (controller, recorder) = DataSourceController.recording(layout.makeSections())
 
-    func testUpdateAllSections() {
-        let sections = dataModels.multipleSectionsWithSectionData
-        let controller = DataSourceController(sections: sections)
+        controller.add(section: makeNewSection(), at: index)
 
-        let newSections = [dataModels.singleSectionNoSectionData]
-
-        for index in 0..<controller.sectionCount {
-            XCTAssertNotNil(controller.data(for: index))
-        }
-
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateDataSource = {
-            XCTAssertEqual(controller.sectionCount, newSections.count)
-            XCTAssertNil(controller.data(for: .zero))
-            mutationExpectation.fulfill()
-        }
-        controller.delegate = delegate
-
-        controller.update(allSections: newSections)
-        waitForExpectations(timeout: 1.0)
+        #expect(controller.testRows == layout.makeSections().testRows + [newSectionRows])
+        #expect(controller.sectionTitles == layout.makeSections().sectionTitles + [newTitles])
+        #expect(recorder.mutations == [.all])
     }
 
-    // MARK: - Remove single section
+    // MARK: - update(section:at:)
 
-    func testRemoveSectionValidIndex() {
-        let sections = dataModels.multipleSectionsWithSectionData
-        let controller = DataSourceController(sections: sections)
+    @Test("Updating a section at a valid index replaces it", arguments: SectionLayout.allCases)
+    func updateSectionAtValidIndex(layout: SectionLayout) {
+        for index in layout.makeSections().indices {
+            let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+            var expectedRows = layout.makeSections().testRows
+            var expectedTitles = layout.makeSections().sectionTitles
+            expectedRows[index] = newSectionRows
+            expectedTitles[index] = newTitles
 
-        let sectionIndex = Int.random(in: 0..<sections.count)
-        let sectionCount = sections.count
+            controller.update(section: makeNewSection(), at: index)
 
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateDataSource = {
-            XCTAssertEqual(controller.sectionCount, sectionCount - 1)
-            mutationExpectation.fulfill()
+            #expect(controller.testRows == expectedRows, "at \(index)")
+            #expect(controller.sectionTitles == expectedTitles, "at \(index)")
+            #expect(recorder.mutations == [.section(index)], "at \(index)")
         }
-        controller.delegate = delegate
-
-        controller.remove(sectionAt: sectionIndex, notify: true)
-        waitForExpectations(timeout: 1.0)
     }
 
-    func testRemoveSectionOutOfBoundsIndex() {
-        let sections = dataModels.multipleSectionsWithSectionData
-        let controller = DataSourceController(sections: sections)
+    @Test("Updating a section at an out-of-bounds index changes nothing", arguments: [-1, 1, 2, Int.max])
+    func updateSectionOutOfBounds(index: Int) {
+        let layout = SectionLayout.singleSectionWithSectionData
+        let (controller, recorder) = DataSourceController.recording(layout.makeSections())
 
-        let sectionIndex = sections.count + 1
-        let sectionCount = sections.count
+        controller.update(section: makeNewSection(), at: index)
 
-        controller.remove(sectionAt: sectionIndex, notify: true)
-        XCTAssertEqual(controller.sectionCount, sectionCount)
+        #expect(controller.testRows == layout.makeSections().testRows)
+        #expect(controller.sectionTitles == layout.makeSections().sectionTitles)
+        #expect(recorder.mutations.isEmpty)
     }
 
-    // MARK: - Remove all sections
+    // MARK: - update(sectionData:at:)
 
-    func testAllSections() {
-        let sections = dataModels.multipleSectionsWithSectionData
-        let controller = DataSourceController(sections: sections)
+    @Test("Updating section data at a valid index keeps the section's rows", arguments: SectionLayout.allCases)
+    func updateSectionDataAtValidIndex(layout: SectionLayout) {
+        for index in layout.makeSections().indices {
+            let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+            var expectedTitles = layout.makeSections().sectionTitles
+            expectedTitles[index] = newTitles
 
-        let mutationExpectation = expectation(description: "dataSourceWasMutated(_:) has been called")
-        let delegate = MockDataSourceControllerDelegate()
-        delegate.didMutateDataSource = {
-            XCTAssertEqual(controller.sectionCount, .zero)
-            mutationExpectation.fulfill()
+            controller.update(sectionData: SectionDataModel(header: newTitles.header, footer: newTitles.footer), at: index)
+
+            #expect(controller.testRows == layout.makeSections().testRows, "at \(index)")
+            #expect(controller.sectionTitles == expectedTitles, "at \(index)")
+            #expect(recorder.mutations == [.section(index)], "at \(index)")
         }
-        controller.delegate = delegate
+    }
+
+    @Test("Updating section data at an out-of-bounds index changes nothing", arguments: [-1, 4, 5, Int.max])
+    func updateSectionDataOutOfBounds(index: Int) {
+        let layout = SectionLayout.multipleSectionsNoSectionData
+        let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+
+        controller.update(sectionData: SectionDataModel(header: newTitles.header, footer: newTitles.footer), at: index)
+
+        #expect(controller.sectionTitles == layout.makeSections().sectionTitles)
+        #expect(recorder.mutations.isEmpty)
+    }
+
+    // MARK: - update(allSections:)
+
+    @Test("Replacing all sections swaps in the new ones", arguments: SectionLayout.allCases)
+    func replaceAllSections(layout: SectionLayout) {
+        let (controller, recorder) = DataSourceController.recording(SectionLayout.multipleSectionsWithSectionData.makeSections())
+
+        controller.update(allSections: layout.makeSections())
+
+        #expect(controller.testRows == layout.makeSections().testRows)
+        #expect(controller.sectionTitles == layout.makeSections().sectionTitles)
+        #expect(recorder.mutations == [.all])
+    }
+
+    @Test("Replacing all sections with none empties the controller")
+    func replaceAllSectionsWithNone() {
+        let (controller, recorder) = DataSourceController.recording(SectionLayout.multipleSectionsWithSectionData.makeSections())
+
+        controller.update(allSections: [])
+
+        #expect(controller.sectionCount == 0)
+        #expect(recorder.mutations == [.all])
+    }
+
+    // MARK: - remove(sectionAt:)
+
+    @Test("Removing a section at a valid index removes only that section", arguments: SectionLayout.allCases)
+    func removeSectionAtValidIndex(layout: SectionLayout) {
+        for index in layout.makeSections().indices {
+            let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+            var expectedRows = layout.makeSections().testRows
+            var expectedTitles = layout.makeSections().sectionTitles
+            expectedRows.remove(at: index)
+            expectedTitles.remove(at: index)
+
+            controller.remove(sectionAt: index)
+
+            #expect(controller.testRows == expectedRows, "at \(index)")
+            #expect(controller.sectionTitles == expectedTitles, "at \(index)")
+            #expect(recorder.mutations == [.all], "at \(index)")
+        }
+    }
+
+    @Test("Removing a section at an out-of-bounds index changes nothing", arguments: [-1, 4, 5, Int.max])
+    func removeSectionOutOfBounds(index: Int) {
+        let layout = SectionLayout.multipleSectionsWithSectionData
+        let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+
+        controller.remove(sectionAt: index)
+
+        #expect(controller.testRows == layout.makeSections().testRows)
+        #expect(recorder.mutations.isEmpty)
+    }
+
+    // MARK: - removeAllSections(notify:)
+
+    @Test("Removing all sections empties the controller", arguments: SectionLayout.allCases)
+    func removeAllSections(layout: SectionLayout) {
+        let (controller, recorder) = DataSourceController.recording(layout.makeSections())
 
         controller.removeAllSections(notify: true)
-        waitForExpectations(timeout: 1.0)
+
+        #expect(controller.sectionCount == 0)
+        #expect(controller.totalRowCount == 0)
+        #expect(recorder.mutations == [.all])
+    }
+
+    // MARK: - notify: false
+
+    enum SectionOperation: CaseIterable, CustomTestStringConvertible {
+        case add, update, updateSectionData, replaceAll, remove, removeAll
+
+        var testDescription: String {
+            switch self {
+            case .add: "add(section:at:)"
+            case .update: "update(section:at:)"
+            case .updateSectionData: "update(sectionData:at:)"
+            case .replaceAll: "update(allSections:)"
+            case .remove: "remove(sectionAt:)"
+            case .removeAll: "removeAllSections(notify:)"
+            }
+        }
+
+        func perform(on controller: DataSourceController) {
+            let section = Section(sectionData: SectionDataModel(header: "Header"), rows: ["Row"])
+            switch self {
+            case .add: controller.add(section: section, at: 0, notify: false)
+            case .update: controller.update(section: section, at: 0, notify: false)
+            case .updateSectionData: controller.update(sectionData: SectionDataModel(header: "New header"), at: 0, notify: false)
+            case .replaceAll: controller.update(allSections: [section], notify: false)
+            case .remove: controller.remove(sectionAt: 0, notify: false)
+            case .removeAll: controller.removeAllSections(notify: false)
+            }
+        }
+    }
+
+    @Test("With notify: false, section changes are applied without notifying the delegate", arguments: SectionOperation.allCases)
+    func sectionChangesWithoutNotifying(operation: SectionOperation) {
+        let layout = SectionLayout.multipleSectionsNoSectionData
+        let (controller, recorder) = DataSourceController.recording(layout.makeSections())
+
+        operation.perform(on: controller)
+
+        let unchanged = controller.testRows == layout.makeSections().testRows
+            && controller.sectionTitles == layout.makeSections().sectionTitles
+        #expect(!unchanged)
+        #expect(recorder.mutations.isEmpty)
     }
 }

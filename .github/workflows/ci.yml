@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [master, migration/v2]
   workflow_dispatch:
+    inputs:
+      record-snapshots:
+        description: Record snapshots (re-records every reference image and uploads them as an artifact)
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -42,15 +47,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test package
-        # The snapshot suites are skipped until their reference images are re-recorded
-        # (they were recorded on iOS 14.5); the Swift Testing migration brings them back.
+        env:
+          # xcodebuild passes TEST_RUNNER_-prefixed variables to the tests without the prefix.
+          # Snapshot tests must run here, not skip: this destination is the reference simulator.
+          TEST_RUNNER_SNAPSHOT_REFERENCE_REQUIRED: "1"
+          # "missing" (the default) records images that don't exist yet; "all" re-records every image.
+          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: ${{ inputs.record-snapshots && 'all' || 'missing' }}
         run: |
           set -o pipefail
           xcodebuild test \
             -scheme DataSourceController \
             -destination "$DESTINATION" \
-            -skip-testing:DataSourceControllerTests/UITableViewDataSourceTests \
-            -skip-testing:DataSourceControllerTests/UICollectionViewDataSourceTests \
             -resultBundlePath TestResults.xcresult
       - name: Build example app
         run: |
@@ -66,3 +73,12 @@ jobs:
         with:
           name: TestResults
           path: TestResults.xcresult
+      # Recording a snapshot fails its test. Whenever tests fail, upload the snapshot folders
+      # so newly recorded reference images can be downloaded and committed.
+      - name: Upload snapshots
+        if: failure() || inputs.record-snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snapshots
+          path: DataSourceControllerTests/**/__Snapshots__/
+          if-no-files-found: ignore
