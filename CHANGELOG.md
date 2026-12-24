@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file. The project follows
 [Semantic Versioning](https://semver.org).
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-24)
 
 A rewrite. Lists are described declaratively, the way SwiftUI describes them, and updated
 through diffable data sources. Nothing from 1.x remains; see
