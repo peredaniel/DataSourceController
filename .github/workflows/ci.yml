@@ -11,26 +11,37 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# macos-26 rather than xcode-27: hosted xcode-27 runners were not reliably available (Dec 2026).
-env:
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-  DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5
-
 jobs:
   lint:
     name: Lint
-    runs-on: macos-26
+    # Linting needs no Xcode, so it runs on Linux and doesn't compete for macOS runners.
+    runs-on: ubuntu-latest
+    env:
+      SWIFTFORMAT_VERSION: 0.64.8
     steps:
       - uses: actions/checkout@v4
+      - name: Install SwiftFormat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$SWIFTFORMAT_VERSION" -R nicklockwood/SwiftFormat -p swiftformat_linux.zip -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/swiftformat_linux.zip" -d "$RUNNER_TEMP/swiftformat"
+          chmod +x "$RUNNER_TEMP/swiftformat/swiftformat_linux"
+          echo "$RUNNER_TEMP/swiftformat" >> "$GITHUB_PATH"
       - name: SwiftFormat
-        run: swiftformat --lint . --reporter github-actions-log
+        run: swiftformat_linux --lint . --reporter github-actions-log
 
-  test:
-    name: Build and test package
+  build-and-test:
+    name: Build and test
+    # One macOS job instead of several: hosted macOS arm64 capacity is limited,
+    # and the xcode-27 image did not reliably pick up jobs (Dec 2026).
     runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5
     steps:
       - uses: actions/checkout@v4
-      - name: Test
+      - name: Test package
         # The snapshot suites are skipped until their reference images are re-recorded
         # (they were recorded on iOS 14.5); the Swift Testing migration brings them back.
         run: |
@@ -41,19 +52,7 @@ jobs:
             -skip-testing:DataSourceControllerTests/UITableViewDataSourceTests \
             -skip-testing:DataSourceControllerTests/UICollectionViewDataSourceTests \
             -resultBundlePath TestResults.xcresult
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TestResults
-          path: TestResults.xcresult
-
-  example:
-    name: Build example app
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
+      - name: Build example app
         run: |
           set -o pipefail
           xcodebuild build \
@@ -61,3 +60,9 @@ jobs:
             -scheme DataSourceControllerExample \
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults
+          path: TestResults.xcresult
