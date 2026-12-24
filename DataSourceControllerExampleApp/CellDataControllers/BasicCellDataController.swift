@@ -11,11 +11,11 @@ struct BasicCellDataController: CellDataController {
     static func populate(with model: Any) -> CellDataController {
         switch model {
         case let text as String:
-            return BasicCellDataController(titleText: text, image: nil)
+            BasicCellDataController(titleText: text, image: nil)
         case let product as Product:
-            return BasicCellDataController(titleText: product.name, image: UIImage(named: product.imageName))
+            BasicCellDataController(titleText: product.name, image: UIImage(named: product.imageName))
         default:
-            return BasicCellDataController(titleText: "Incorrect data type", image: nil)
+            BasicCellDataController(titleText: "Incorrect data type", image: nil)
         }
     }
 }

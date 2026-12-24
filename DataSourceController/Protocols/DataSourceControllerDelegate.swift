@@ -10,7 +10,7 @@ public protocol DataSourceControllerDelegate: AnyObject {
 }
 
 public extension DataSourceControllerDelegate {
-    func backgroundEmptyView(for _: UIView) -> UIView? { return nil }
+    func backgroundEmptyView(for _: UIView) -> UIView? { nil }
     func dataSourceWasMutated(_: DataSourceController) {}
     func dataSourceWasMutated(_: DataSourceController, section _: Int) {}
     func dataSourceWasMutated(_: DataSourceController, rows _: [IndexPath]) {}

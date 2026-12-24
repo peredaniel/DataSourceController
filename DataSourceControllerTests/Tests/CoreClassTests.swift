@@ -107,7 +107,7 @@ class CoreClassTests: XCTestCase {
         XCTAssertEqual(controller.sectionCount, sections.count)
         XCTAssertEqual(controller.rowCount(for: withinBoundsSection), sections[withinBoundsSection].rows.count)
         XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), 0)
-        XCTAssertEqual(controller.totalRowCount, sections.flatMap { $0.rows }.count)
+        XCTAssertEqual(controller.totalRowCount, sections.flatMap(\.rows).count)
 
         XCTAssertNil(controller.data(for: withinBoundsSection))
         XCTAssertNil(controller.data(for: outOfBoundsSection))
@@ -136,7 +136,7 @@ class CoreClassTests: XCTestCase {
         XCTAssertEqual(controller.sectionCount, sections.count)
         XCTAssertEqual(controller.rowCount(for: withinBoundsSection), sections[withinBoundsSection].rows.count)
         XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), .zero)
-        XCTAssertEqual(controller.totalRowCount, sections.flatMap { $0.rows }.count)
+        XCTAssertEqual(controller.totalRowCount, sections.flatMap(\.rows).count)
 
         XCTAssertNil(controller.data(for: sectionNoData))
 
@@ -166,7 +166,7 @@ class CoreClassTests: XCTestCase {
         XCTAssertEqual(controller.sectionCount, sections.count)
         XCTAssertEqual(controller.rowCount(for: withinBoundsSection), sections[withinBoundsSection].rows.count)
         XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), .zero)
-        XCTAssertEqual(controller.totalRowCount, sections.flatMap { $0.rows }.count)
+        XCTAssertEqual(controller.totalRowCount, sections.flatMap(\.rows).count)
 
         XCTAssertNil(controller.data(for: outOfBoundsSection))
 
@@ -209,7 +209,7 @@ class CoreClassTests: XCTestCase {
 
     func testRegisterCellDataControllerWithNonExpectedModelTypeReturnsControllerNotPopulated() {
         // Given
-        let section = Section(rows: dataModels.phones.map { $0.name })
+        let section = Section(rows: dataModels.phones.map(\.name))
         let controller = DataSourceController(section: section)
 
         // When

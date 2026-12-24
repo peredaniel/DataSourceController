@@ -7,9 +7,9 @@ enum ListType {
 
     var title: String {
         switch self {
-        case .basic: return "Basic list product names and images"
-        case .details: return "List with product names, images and prices"
-        case .fullDetails: return "List with full product details"
+        case .basic: "Basic list product names and images"
+        case .details: "List with product names, images and prices"
+        case .fullDetails: "List with full product details"
         }
     }
 }

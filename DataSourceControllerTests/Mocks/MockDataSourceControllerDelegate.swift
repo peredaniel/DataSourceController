@@ -1,6 +1,7 @@
 //  Copyright © 2019 Pedro Daniel Prieto Martínez. Distributed under MIT License.
 
 import DataSourceController
+import Foundation
 
 class MockDataSourceControllerDelegate: DataSourceControllerDelegate {
     var didMutateDataSource: (() -> Void)?

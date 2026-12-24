@@ -43,11 +43,10 @@ private extension FullProductDetailsCell {
         let variantsAttributed = NSMutableAttributedString()
         for variant in variants {
             let nameAttributed = NSAttributedString(string: variant.name + ": ", attributes: [.font: boldFont])
-            let optionAttributed: NSAttributedString
-            if let last = variants.last, variant != last {
-                optionAttributed = NSAttributedString(string: variant.options + "\n", attributes: [.font: regularFont])
+            let optionAttributed = if let last = variants.last, variant != last {
+                NSAttributedString(string: variant.options + "\n", attributes: [.font: regularFont])
             } else {
-                optionAttributed = NSAttributedString(string: variant.options, attributes: [.font: regularFont])
+                NSAttributedString(string: variant.options, attributes: [.font: regularFont])
             }
             variantsAttributed.append(nameAttributed)
             variantsAttributed.append(optionAttributed)

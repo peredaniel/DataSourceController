@@ -27,7 +27,7 @@ struct Product: Decodable {
         imageName = try container.decode(String.self, forKey: .imageName)
         price = try container.decode(String.self, forKey: .price)
         overview = try container.decode(String.self, forKey: .overview)
-        type = ProductType(rawValue: try container.decode(String.self, forKey: .type)) ?? .unknown
+        type = try ProductType(rawValue: container.decode(String.self, forKey: .type)) ?? .unknown
         variants = try container.decode([Variant].self, forKey: .variants)
     }
 }

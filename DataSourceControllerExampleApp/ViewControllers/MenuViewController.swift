@@ -43,9 +43,9 @@ extension MenuViewController: UITableViewDataSource {
         titleForHeaderInSection section: Int
     ) -> String? {
         switch section {
-        case 0: return "Table view controller examples"
-        case 1: return "Collection view controller examples"
-        default: return nil
+        case 0: "Table view controller examples"
+        case 1: "Collection view controller examples"
+        default: nil
         }
     }
 

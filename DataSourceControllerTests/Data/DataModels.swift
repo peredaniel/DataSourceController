@@ -23,18 +23,22 @@ extension DataModels {
     }
 
     private static func url() -> URL? {
-        return Bundle(for: MockDataSourceControllerDelegate.self)
-            .url(forResource: "DataModels", withExtension: "json")
+        #if SWIFT_PACKAGE
+            let bundle = Bundle.module
+        #else
+            let bundle = Bundle(for: MockDataSourceControllerDelegate.self)
+        #endif
+        return bundle.url(forResource: "DataModels", withExtension: "json")
     }
 }
 
 extension DataModels {
     var allCases: [[Product]] {
-        return [phones, pads, tvs, watches]
+        [phones, pads, tvs, watches]
     }
 
     var singleSectionNoSectionData: Section {
-        return Section(rows: phones)
+        Section(rows: phones)
     }
 
     var singleSectionWithSectionData: Section {
@@ -43,7 +47,7 @@ extension DataModels {
     }
 
     var multipleSectionsNoSectionData: [Section] {
-        return allCases.map { Section(rows: $0) }
+        allCases.map { Section(rows: $0) }
     }
 
     var multipleSectionsMixingSectionData: [Section] {
