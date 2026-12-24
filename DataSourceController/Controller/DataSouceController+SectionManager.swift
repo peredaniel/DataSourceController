@@ -15,7 +15,7 @@ extension DataSourceController: SectionManager {
         at index: Int? = nil,
         notify: Bool = true
     ) {
-        if let index = index, (0..<sectionCount).contains(index) {
+        if let index, (0..<sectionCount).contains(index) {
             sections.insert(section, at: index)
         } else {
             sections.append(section)

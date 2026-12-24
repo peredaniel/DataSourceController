@@ -38,7 +38,7 @@ public class ModelDataControllerMap: NSObject {
         modelDataControllerMap.append(ModelDataControllerPair(model: model, dataController: dataController))
     }
 
-    internal func dataController(for modelObject: Any) -> CellDataController? {
+    func dataController(for modelObject: Any) -> CellDataController? {
         if let dataController = modelObject as? CellDataController {
             return dataController
         }
@@ -49,10 +49,10 @@ public class ModelDataControllerMap: NSObject {
 }
 
 public class DataSourceController: ModelDataControllerMap {
-    internal var tableViewSeparatorStyle: UITableViewCell.SeparatorStyle?
+    var tableViewSeparatorStyle: UITableViewCell.SeparatorStyle?
     public weak var delegate: DataSourceControllerDelegate?
 
-    internal var sections: [Section]
+    var sections: [Section]
 
     public init(
         sections: [Section],

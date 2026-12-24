@@ -60,7 +60,7 @@ extension DataSourceController: RowManager {
         rows: [IndexPath: Any],
         notify: Bool = true
     ) {
-        guard (0..<sectionCount).contains(rows.keys.map { $0.section }.max() ?? 0) else { return }
+        guard (0..<sectionCount).contains(rows.keys.map(\.section).max() ?? 0) else { return }
         var mutatedIndexPaths: [IndexPath] = []
         for (indexPath, modelObject) in rows {
             guard (0..<rowCount(for: indexPath.section)).contains(indexPath.row) else { continue }

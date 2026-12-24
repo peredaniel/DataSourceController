@@ -135,7 +135,7 @@ class RowManagerTests: XCTestCase {
         let mutationExpectation = expectation(description: "dataSourceWasMutated(_:rows:) has been called")
         let delegate = MockDataSourceControllerDelegate()
         delegate.didMutateRows = { indexPaths in
-            XCTAssertEqual(indexPaths.map { $0.row }, (0..<newSectionRows.count).map { $0 })
+            XCTAssertEqual(indexPaths.map(\.row), (0..<newSectionRows.count).map(\.self))
             XCTAssertNotEqual(controller.sections[sectionIndex].rows as? [Product], self.dataModels.singleSectionWithSectionData.rows as? [Product])
             XCTAssertEqual(controller.sections[sectionIndex].rows as? [Product], newSectionRows)
             XCTAssertEqual(controller.sections[sectionIndex].sectionData?.header, section.sectionData?.header)
@@ -272,9 +272,9 @@ class RowManagerTests: XCTestCase {
         let mutationExpectation = expectation(description: "dataSourceWasMutated(_:rows:) has been called")
         let delegate = MockDataSourceControllerDelegate()
         delegate.didMutateRows = { indexPaths in
-            XCTAssertEqual(indexPaths.sorted(), validRows.keys.map { $0 }.sorted())
+            XCTAssertEqual(indexPaths.sorted(), validRows.keys.map(\.self).sorted())
             for indexPath in indexPaths {
-                XCTAssertFalse(invalidRows.keys.map { $0 }.contains(indexPath))
+                XCTAssertFalse(invalidRows.keys.map(\.self).contains(indexPath))
             }
             for section in 0..<sections.count {
                 XCTAssertEqual(controller.sections[section].sectionData?.header, sections[section].sectionData?.header)
