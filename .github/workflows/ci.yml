@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [master, migration/v2]
+  pull_request:
+    branches: [master, migration/v2]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+  DESTINATION: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: SwiftFormat
+        run: swiftformat --lint . --reporter github-actions-log
+
+  test:
+    name: Build and test package
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        # The snapshot suites are skipped until their reference images are re-recorded
+        # (they were recorded on iOS 14.5); the Swift Testing migration brings them back.
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -scheme DataSourceController \
+            -destination "$DESTINATION" \
+            -skip-testing:DataSourceControllerTests/UITableViewDataSourceTests \
+            -skip-testing:DataSourceControllerTests/UICollectionViewDataSourceTests \
+            -resultBundlePath TestResults.xcresult
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults
+          path: TestResults.xcresult
+
+  example:
+    name: Build example app
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Example/DataSourceController.xcodeproj \
+            -scheme DataSourceControllerExample \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO
