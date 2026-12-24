@@ -1,0 +1,63 @@
+name: Documentation
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a deployment that has started finish, rather than cancelling it partway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build documentation archive
+        run: |
+          set -o pipefail
+          xcodebuild docbuild \
+            -scheme DataSourceController \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            OTHER_DOCC_FLAGS="--warnings-as-errors"
+      - name: Transform for static hosting
+        run: |
+          "$(xcrun --find docc)" process-archive transform-for-static-hosting \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/DataSourceController.doccarchive" \
+            --output-path site \
+            --hosting-base-path DataSourceController
+          # The site root has no page of its own: send visitors to the package's documentation.
+          cat > site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0; url=documentation/datasourcecontroller/">
+          <link rel="canonical" href="documentation/datasourcecontroller/">
+          <title>DataSourceController</title>
+          <a href="documentation/datasourcecontroller/">DataSourceController documentation</a>
+          HTML
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
