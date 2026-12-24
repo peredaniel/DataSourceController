@@ -33,5 +33,3 @@
 --xcodeindentation disabled
 --swiftversion 6.0
 --exclude .build
-# Re-enabled in the Swift Testing migration, which replaces force unwraps with #require.
---disable noForceUnwrapInTests

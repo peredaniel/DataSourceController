@@ -1,282 +1,172 @@
 //  Copyright © 2019 Pedro Daniel Prieto Martínez. All rights reserved.
 
 @testable import DataSourceController
-import XCTest
+import Foundation
+import Testing
 
-class CoreClassTests: XCTestCase {
+@Suite("Initializers and lookups")
+struct InitializerTests {
     let dataModels = DataModels()
 
-    func testInitializerWithRowsSuccessfullyInitializes() {
-        // Given
-        let rows = dataModels.phones
+    @Test("init(sections:) exposes the sections it was given", arguments: SectionLayout.allCases)
+    func initWithSections(layout: SectionLayout) throws {
+        let expected = layout.makeSections()
 
-        // When
-        let controller = DataSourceController(rows: rows)
+        let controller = DataSourceController(sections: layout.makeSections())
 
-        let withinBoundsSection: Int = .zero
-        let outOfBoundsSection = Int.random(in: 1...Int.max)
-        let withinBoundsIndexPath = IndexPath(row: Int.random(in: 0..<rows.count), section: withinBoundsSection)
-        let outOfBoundsIndexPathBySection = IndexPath(row: Int.random(in: Int.min...Int.max), section: outOfBoundsSection)
-        let outOfBoundsIndexPathByRow = IndexPath(row: Int.random(in: rows.count...Int.max), section: withinBoundsSection)
-
-        // Then
-        XCTAssertEqual(controller.sectionCount, 1)
-        XCTAssertEqual(controller.rowCount(for: withinBoundsSection), dataModels.phones.count)
-        XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), .zero)
-        XCTAssertEqual(controller.totalRowCount, dataModels.phones.count)
-
-        XCTAssertNil(controller.data(for: withinBoundsSection))
-        XCTAssertNil(controller.data(for: outOfBoundsSection))
-
-        XCTAssertNotNil(controller.modelObject(at: withinBoundsIndexPath) as? Product)
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathBySection))
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathByRow))
+        #expect(controller.sectionCount == expected.count)
+        #expect(controller.totalRowCount == expected.reduce(0) { $0 + $1.rows.count })
+        for (index, section) in expected.enumerated() {
+            #expect(controller.rowCount(for: index) == section.rows.count)
+            #expect(controller.data(for: index).map(SectionTitles.init) == section.sectionData.map(SectionTitles.init))
+        }
+        for indexPath in expected.representativeIndexPaths {
+            let product = try #require(controller.modelObject(at: indexPath) as? Product)
+            #expect(product == expected[indexPath.section].rows[indexPath.row] as? Product)
+        }
     }
 
-    func testInitializerWithSingleSectionNoSectionDataSuccessfullyInitializes() {
-        // Given
-        let section = dataModels.singleSectionNoSectionData
+    @Test("Out-of-bounds sections return no rows and no section data", arguments: SectionLayout.allCases)
+    func outOfBoundsSection(layout: SectionLayout) {
+        let controller = DataSourceController(sections: layout.makeSections())
+        let sectionCount = controller.sectionCount
 
-        // When
+        for section in [-1, sectionCount, sectionCount + 1, Int.max] {
+            #expect(controller.rowCount(for: section) == 0, "section \(section)")
+            #expect(controller.data(for: section) == nil, "section \(section)")
+            #expect(controller.modelObject(at: IndexPath(row: 0, section: section)) == nil, "section \(section)")
+        }
+    }
+
+    @Test("Out-of-bounds rows return no model object", arguments: SectionLayout.allCases)
+    func outOfBoundsRow(layout: SectionLayout) {
+        let controller = DataSourceController(sections: layout.makeSections())
+
+        for section in 0..<controller.sectionCount {
+            let rowCount = controller.rowCount(for: section)
+            for row in [-1, rowCount, rowCount + 1, Int.max] {
+                #expect(controller.modelObject(at: IndexPath(row: row, section: section)) == nil, "row \(row) in section \(section)")
+            }
+        }
+    }
+
+    @Test("init(rows:) creates one section without section data")
+    func initWithRows() {
+        let controller = DataSourceController(rows: dataModels.phones)
+
+        #expect(controller.sectionCount == 1)
+        #expect(controller.productRows == [dataModels.phones])
+        #expect(controller.data(for: 0) == nil)
+    }
+
+    @Test("init(section:) keeps the section's rows and data", arguments: [SectionLayout.singleSectionNoSectionData, .singleSectionWithSectionData])
+    func initWithSection(layout: SectionLayout) throws {
+        let section = try #require(layout.makeSections().first)
+
         let controller = DataSourceController(section: section)
 
-        let withinBoundsSection = 0
-        let outOfBoundsSection = Int.random(in: 1...Int.max)
-        let withinBoundsIndexPath = IndexPath(row: Int.random(in: 0..<section.rows.count), section: withinBoundsSection)
-        let outOfBoundsIndexPathBySection = IndexPath(row: Int.random(in: Int.min...Int.max), section: outOfBoundsSection)
-        let outOfBoundsIndexPathByRow = IndexPath(row: Int.random(in: section.rows.count...Int.max), section: withinBoundsSection)
-
-        // Then
-        XCTAssertEqual(controller.sectionCount, 1)
-        XCTAssertEqual(controller.rowCount(for: withinBoundsSection), section.rows.count)
-        XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), 0)
-        XCTAssertEqual(controller.totalRowCount, section.rows.count)
-
-        XCTAssertNil(controller.data(for: withinBoundsSection))
-        XCTAssertNil(controller.data(for: outOfBoundsSection))
-
-        XCTAssertNotNil(controller.modelObject(at: withinBoundsIndexPath) as? Product)
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathBySection))
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathByRow))
+        #expect(controller.sectionCount == 1)
+        #expect(controller.productRows == [section.rows.map { $0 as? Product }])
+        #expect(controller.sectionTitles == [section.sectionData.map(SectionTitles.init)])
     }
 
-    func testInitializerWithSingleSectionWithSectionDataSuccessfullyInitializes() {
-        // Given
-        let section = dataModels.singleSectionWithSectionData
+    @Test("init(row:) creates one section with one row")
+    func initWithRow() throws {
+        let product = try #require(dataModels.phones.first)
 
-        // When
-        let controller = DataSourceController(section: section)
+        let controller = DataSourceController(row: product)
 
-        let withinBoundsSection = 0
-        let outOfBoundsSection = Int.random(in: 1...Int.max)
-        let withinBoundsIndexPath = IndexPath(row: Int.random(in: 0..<section.rows.count), section: withinBoundsSection)
-        let outOfBoundsIndexPathBySection = IndexPath(row: Int.random(in: Int.min...Int.max), section: outOfBoundsSection)
-        let outOfBoundsIndexPathByRow = IndexPath(row: Int.random(in: section.rows.count...Int.max), section: withinBoundsSection)
-
-        // Then
-        XCTAssertEqual(controller.sectionCount, 1)
-        XCTAssertEqual(controller.rowCount(for: withinBoundsSection), section.rows.count)
-        XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), 0)
-        XCTAssertEqual(controller.totalRowCount, section.rows.count)
-
-        XCTAssertNil(controller.data(for: outOfBoundsSection))
-
-        XCTAssertNotNil(controller.data(for: withinBoundsSection))
-        XCTAssertEqual(controller.data(for: withinBoundsSection)?.header, "Header")
-        XCTAssertEqual(controller.data(for: withinBoundsSection)?.footer, "Footer")
-
-        XCTAssertNotNil(controller.modelObject(at: withinBoundsIndexPath) as? Product)
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathBySection))
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathByRow))
+        #expect(controller.sectionCount == 1)
+        #expect(controller.productRows == [[product]])
     }
 
-    func testInitializerWithMultipleSectionNoDataSuccessfullyInitializes() {
-        // Given
-        let sections = dataModels.multipleSectionsNoSectionData
+    @Test("An empty controller has no sections or rows")
+    func emptyController() {
+        let controller = DataSourceController(sections: [])
 
-        // When
-        let controller = DataSourceController(sections: sections)
-
-        let withinBoundsSection = Int.random(in: 0..<sections.count)
-        let outOfBoundsSection = Int.random(in: sections.count...Int.max)
-        let withinBoundsIndexPath = IndexPath(row: Int.random(in: 0..<sections[withinBoundsSection].rows.count), section: withinBoundsSection)
-        let outOfBoundsIndexPathBySection = IndexPath(row: Int.random(in: Int.min...Int.max), section: outOfBoundsSection)
-        let outOfBoundsIndexPathByRow = IndexPath(row: Int.random(in: sections[withinBoundsSection].rows.count...Int.max), section: withinBoundsSection)
-
-        // Then
-        XCTAssertEqual(controller.sectionCount, sections.count)
-        XCTAssertEqual(controller.rowCount(for: withinBoundsSection), sections[withinBoundsSection].rows.count)
-        XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), 0)
-        XCTAssertEqual(controller.totalRowCount, sections.flatMap(\.rows).count)
-
-        XCTAssertNil(controller.data(for: withinBoundsSection))
-        XCTAssertNil(controller.data(for: outOfBoundsSection))
-
-        XCTAssertNotNil(controller.modelObject(at: withinBoundsIndexPath) as? Product)
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathBySection))
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathByRow))
+        #expect(controller.sectionCount == 0)
+        #expect(controller.totalRowCount == 0)
+        #expect(controller.modelObject(at: IndexPath(row: 0, section: 0)) == nil)
     }
+}
 
-    func testInitializerWithMultipleSectionMixingSectionDataSuccessfullyInitializes() {
-        // Given
-        let sections = dataModels.multipleSectionsMixingSectionData
+@Suite("Registering cell data controllers")
+struct RegistrationTests {
+    let dataModels = DataModels()
 
-        // When
-        let controller = DataSourceController(sections: sections)
+    @Test("A registered model type is populated by its data controller")
+    func registeredModelTypeIsPopulated() throws {
+        let controller = DataSourceController(rows: dataModels.phones)
+        let product = try #require(dataModels.phones.first)
 
-        let withinBoundsSection = Int.random(in: 0..<sections.count)
-        let sectionWithData = 2
-        let sectionNoData = 1
-        let outOfBoundsSection = Int.random(in: sections.count...Int.max)
-        let withinBoundsIndexPath = IndexPath(row: Int.random(in: 0..<sections[withinBoundsSection].rows.count), section: withinBoundsSection)
-        let outOfBoundsIndexPathBySection = IndexPath(row: Int.random(in: Int.min...Int.max), section: outOfBoundsSection)
-        let outOfBoundsIndexPathByRow = IndexPath(row: Int.random(in: sections[withinBoundsSection].rows.count...Int.max), section: withinBoundsSection)
-
-        // Then
-        XCTAssertEqual(controller.sectionCount, sections.count)
-        XCTAssertEqual(controller.rowCount(for: withinBoundsSection), sections[withinBoundsSection].rows.count)
-        XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), .zero)
-        XCTAssertEqual(controller.totalRowCount, sections.flatMap(\.rows).count)
-
-        XCTAssertNil(controller.data(for: sectionNoData))
-
-        XCTAssertNotNil(controller.data(for: sectionWithData))
-        XCTAssertEqual(controller.data(for: sectionWithData)?.header, "Header")
-        XCTAssertEqual(controller.data(for: sectionWithData)?.footer, "Footer")
-
-        XCTAssertNotNil(controller.modelObject(at: withinBoundsIndexPath) as? Product)
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathBySection))
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathByRow))
-    }
-
-    func testInitializerWithMultipleSectionWithSectionDataSuccessfullyInitializes() {
-        // Given
-        let sections = dataModels.multipleSectionsWithSectionData
-
-        // When
-        let controller = DataSourceController(sections: sections)
-
-        let withinBoundsSection = Int.random(in: 0..<sections.count)
-        let outOfBoundsSection = Int.random(in: sections.count...Int.max)
-        let withinBoundsIndexPath = IndexPath(row: Int.random(in: 0..<sections[withinBoundsSection].rows.count), section: withinBoundsSection)
-        let outOfBoundsIndexPathBySection = IndexPath(row: Int.random(in: Int.min...Int.max), section: outOfBoundsSection)
-        let outOfBoundsIndexPathByRow = IndexPath(row: Int.random(in: sections[withinBoundsSection].rows.count...Int.max), section: withinBoundsSection)
-
-        // Then
-        XCTAssertEqual(controller.sectionCount, sections.count)
-        XCTAssertEqual(controller.rowCount(for: withinBoundsSection), sections[withinBoundsSection].rows.count)
-        XCTAssertEqual(controller.rowCount(for: outOfBoundsSection), .zero)
-        XCTAssertEqual(controller.totalRowCount, sections.flatMap(\.rows).count)
-
-        XCTAssertNil(controller.data(for: outOfBoundsSection))
-
-        XCTAssertNotNil(controller.data(for: withinBoundsSection))
-        XCTAssertEqual(controller.data(for: withinBoundsSection)?.header, "Header")
-        XCTAssertEqual(controller.data(for: withinBoundsSection)?.footer, "Footer")
-
-        XCTAssertNotNil(controller.modelObject(at: withinBoundsIndexPath) as? Product)
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathBySection))
-        XCTAssertNil(controller.modelObject(at: outOfBoundsIndexPathByRow))
-    }
-
-    func testRegisterCellDataControllerWithExpectedModelTypeReturnsControllerPopulated() {
-        // Given
-        let section = dataModels.singleSectionNoSectionData
-        let controller = DataSourceController(section: section)
-
-        // When
         controller.register(dataController: MockCellDataController.self, for: Product.self)
-        let product = section.rows.randomElement()!
-        let dataController = controller.dataController(for: product) as? MockCellDataController
 
-        // Then
-        XCTAssertNotNil(dataController)
-        XCTAssertTrue(dataController!.populateFunctionHasBeenCalled)
+        let dataController = try #require(controller.dataController(for: product) as? MockCellDataController)
+        #expect(dataController.populateFunctionHasBeenCalled)
+        #expect(dataController.title == product.name)
     }
 
-    func testRegisterCellDataControllerWithExpectedModelTypeAndCallForAnotherReturnsNil() {
-        // Given
-        let section = dataModels.singleSectionNoSectionData
-        let controller = DataSourceController(section: section)
+    @Test("A model type with no registration has no data controller")
+    func unregisteredModelTypeReturnsNil() {
+        let controller = DataSourceController(rows: dataModels.phones)
 
-        // When
         controller.register(dataController: MockCellDataController.self, for: Product.self)
-        let dataController = controller.dataController(for: String()) // We have registered MockCellDataController for Product and not String
 
-        // Then
-        XCTAssertNil(dataController)
+        #expect(controller.dataController(for: "Not a product") == nil)
     }
 
-    func testRegisterCellDataControllerWithNonExpectedModelTypeReturnsControllerNotPopulated() {
-        // Given
-        let section = Section(rows: dataModels.phones.map(\.name))
-        let controller = DataSourceController(section: section)
+    @Test("A data controller that can't handle the model returns an unpopulated controller")
+    func registeredControllerThatCannotPopulate() throws {
+        let names = dataModels.phones.map(\.name)
+        let controller = DataSourceController(rows: names)
 
-        // When
-        controller.register(dataController: MockCellDataController.self, for: String.self) // MockCellDataController can't be populated with String as per implementation
-        let string = section.rows.randomElement()!
-        let dataController = controller.dataController(for: string) as? MockCellDataController
+        // MockCellDataController only populates itself from Product and SectionDataModel.
+        controller.register(dataController: MockCellDataController.self, for: String.self)
 
-        // Then
-        XCTAssertNotNil(dataController)
-        XCTAssertFalse(dataController!.populateFunctionHasBeenCalled)
+        let dataController = try #require(controller.dataController(for: names[0]) as? MockCellDataController)
+        #expect(!dataController.populateFunctionHasBeenCalled)
     }
 
-    func testRegisterSameDataControllerToDifferentObjects() {
-        // Given
-        let section = dataModels.singleSectionNoSectionData
-        let controller = DataSourceController(section: section)
+    @Test("One data controller can be registered for several model types")
+    func sameControllerForSeveralTypes() throws {
+        let controller = DataSourceController(rows: dataModels.phones)
+        let product = try #require(dataModels.phones.first)
 
-        // When
         controller.register(dataController: MockCellDataController.self, for: Product.self)
         controller.register(dataController: MockCellDataController.self, for: String.self)
-        let product = section.rows.randomElement()!
-        let productDataController = controller.dataController(for: product) as? MockCellDataController
-        let stringDataController = controller.dataController(for: String()) as? MockCellDataController
 
-        // Then
-        XCTAssertNotNil(productDataController)
-        XCTAssertTrue(productDataController!.populateFunctionHasBeenCalled)
-
-        XCTAssertNotNil(stringDataController)
-        XCTAssertFalse(stringDataController!.populateFunctionHasBeenCalled)
+        let productController = try #require(controller.dataController(for: product) as? MockCellDataController)
+        let stringController = try #require(controller.dataController(for: "A string") as? MockCellDataController)
+        #expect(productController.populateFunctionHasBeenCalled)
+        #expect(!stringController.populateFunctionHasBeenCalled)
     }
 
-    func testRegisterDifferentDataControllerToSameObject() {
-        // Given
-        let section = dataModels.singleSectionNoSectionData
-        let controller = DataSourceController(section: section)
+    @Test("Registering again for the same model type replaces the earlier registration")
+    func laterRegistrationWins() throws {
+        let controller = DataSourceController(rows: dataModels.phones)
+        let product = try #require(dataModels.phones.first)
 
-        // When
         controller.register(dataController: MockCellDataController.self, for: Product.self)
         controller.register(dataController: SecondaryMockCellDataController.self, for: Product.self)
-        let product = section.rows.randomElement()!
+
         let dataController = controller.dataController(for: product)
-
-        // Then
-        XCTAssertNil(dataController as? MockCellDataController)
-
-        XCTAssertNotNil(dataController as? SecondaryMockCellDataController)
-        XCTAssertTrue((dataController as! SecondaryMockCellDataController).populateFunctionHasBeenCalled)
+        #expect(!(dataController is MockCellDataController))
+        let secondary = try #require(dataController as? SecondaryMockCellDataController)
+        #expect(secondary.populateFunctionHasBeenCalled)
     }
 
-    func testRegisterCellDataControllerToCellDataController() {
-        // Given
-        let section = dataModels.singleSectionNoSectionData
-        let controller = DataSourceController(section: section)
+    @Test("A row that is already a data controller is used as is, ignoring registrations")
+    func dataControllerRowsAreUsedDirectly() throws {
+        let controller = DataSourceController(rows: dataModels.phones)
+        let product = try #require(dataModels.phones.first)
+        let row = MockCellDataController(false)
 
-        // When
         controller.register(dataController: MockCellDataController.self, for: Product.self)
         controller.register(dataController: SecondaryMockCellDataController.self, for: MockCellDataController.self)
-        let product = section.rows.randomElement()!
-        let dataController = controller.dataController(for: product) as? MockCellDataController
-        let secondaryDataController = controller.dataController(for: MockCellDataController(false)) as? MockCellDataController
 
-        // Then
-        XCTAssertNotNil(dataController)
-        XCTAssertTrue(dataController!.populateFunctionHasBeenCalled)
-
-        XCTAssertNotNil(secondaryDataController)
-        XCTAssertFalse(secondaryDataController!.populateFunctionHasBeenCalled)
+        let productController = try #require(controller.dataController(for: product) as? MockCellDataController)
+        let rowController = try #require(controller.dataController(for: row) as? MockCellDataController)
+        #expect(productController.populateFunctionHasBeenCalled)
+        #expect(!rowController.populateFunctionHasBeenCalled)
     }
 }
