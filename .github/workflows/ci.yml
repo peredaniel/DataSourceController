@@ -67,6 +67,14 @@ jobs:
             -scheme DataSourceControllerExample \
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO
+      - name: Build documentation
+        run: |
+          set -o pipefail
+          xcodebuild docbuild \
+            -scheme DataSourceController \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/DocsDerivedData" \
+            OTHER_DOCC_FLAGS="--warnings-as-errors"
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4
